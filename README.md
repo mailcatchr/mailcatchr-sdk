@@ -5,7 +5,7 @@ Client libraries for the [mailcatchr](https://mailcatchr.com/) API: catchall tes
 | Language | Package | Install | Requires |
 |---|---|---|---|
 | [TypeScript](typescript/) | `@mailcatchr/sdk` | `npm install @mailcatchr/sdk` | Node 18+, Bun, Deno, browsers |
-| [C#](dotnet/Mailcatchr.Sdk/) | `Mailcatchr.Sdk` | `dotnet add package Mailcatchr.Sdk` | .NET 10 |
+| [C#](dotnet/Mailcatchr.Sdk/) | `Mailcatchr.Sdk` | `dotnet add package Mailcatchr.Sdk` | .NET 8+ |
 | [Python](python/) | `mailcatchr` | `pip install mailcatchr` | Python 3.9+ |
 | [Java](java/) | `com.mailcatchr:mailcatchr-sdk` | Maven Central | Java 17+ |
 | [Go](go/) | `github.com/mailcatchr/mailcatchr-sdk/go` | `go get github.com/mailcatchr/mailcatchr-sdk/go` | Go 1.22+ |

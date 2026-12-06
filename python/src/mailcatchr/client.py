@@ -28,7 +28,7 @@ __all__ = [
 ]
 
 DEFAULT_BASE_URL = "https://api.mailcatchr.com"
-USER_AGENT = "mailcatchr-sdk-python/1.0.0"
+USER_AGENT = "mailcatchr-sdk-python/1.0.1"
 
 
 class MailcatchrApiError(Exception):

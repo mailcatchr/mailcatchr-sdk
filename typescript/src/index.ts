@@ -122,7 +122,7 @@ export function createClient(opts: MailcatchrClientOptions) {
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${opts.apiKey}`,
-        "User-Agent": "mailcatchr-sdk-ts/1.0.0",
+        "User-Agent": "mailcatchr-sdk-ts/1.0.1",
         ...(rest.headers ?? {}),
       },
     });

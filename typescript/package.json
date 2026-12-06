@@ -1,6 +1,6 @@
 {
   "name": "@mailcatchr/sdk",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Official TypeScript client for the mailcatchr v1 API — catchall inboxes, virtual TOTP, SMTP/POP3/IMAP/REST.",
   "type": "module",
   "main": "./dist/index.js",

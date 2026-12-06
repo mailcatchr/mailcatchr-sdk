@@ -20,7 +20,7 @@ import (
 const (
 	// DefaultBaseURL is the production API host.
 	DefaultBaseURL = "https://api.mailcatchr.com"
-	userAgent      = "mailcatchr-sdk-go/1.0.0"
+	userAgent      = "mailcatchr-sdk-go/1.0.1"
 )
 
 // APIError is a non-2xx answer from the API. Body is the parsed JSON, the raw

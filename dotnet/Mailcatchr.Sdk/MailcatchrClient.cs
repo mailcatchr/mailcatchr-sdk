@@ -27,7 +27,7 @@ public sealed class MailcatchrClient : IDisposable
         _ownsHttp = http is null;
         _http.BaseAddress = options.BaseUrl;
         _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", options.ApiKey);
-        _http.DefaultRequestHeaders.UserAgent.ParseAdd("mailcatchr-sdk-dotnet/1.0.0");
+        _http.DefaultRequestHeaders.UserAgent.ParseAdd("mailcatchr-sdk-dotnet/1.0.1");
     }
 
     public async Task<IReadOnlyList<Mailbox>> ListMailboxesAsync(CancellationToken ct = default)
