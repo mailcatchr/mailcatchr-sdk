@@ -1,0 +1,11 @@
+# Packagist serves this repository as the PHP package, so its archives carry only the PHP client.
+/dotnet export-ignore
+/go export-ignore
+/java export-ignore
+/python export-ignore
+/ruby export-ignore
+/typescript export-ignore
+/php/tests export-ignore
+/php/phpunit.xml export-ignore
+/php/composer.json export-ignore
+/.gitattributes export-ignore

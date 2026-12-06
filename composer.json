@@ -1,0 +1,16 @@
+{
+  "name": "mailcatchr/mailcatchr",
+  "description": "Client for the mailcatchr API: catchall test inboxes for automated email testing.",
+  "type": "library",
+  "license": "MIT",
+  "homepage": "https://docs.mailcatchr.com/",
+  "support": { "issues": "https://github.com/mailcatchr/mailcatchr-sdk/issues", "source": "https://github.com/mailcatchr/mailcatchr-sdk", "docs": "https://docs.mailcatchr.com/reference/sdks/" },
+  "require": {
+    "php": "^8.1",
+    "ext-curl": "*",
+    "ext-json": "*"
+  },
+  "autoload": {
+    "psr-4": { "Mailcatchr\\": "php/src/" }
+  }
+}

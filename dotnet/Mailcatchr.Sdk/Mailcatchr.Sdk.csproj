@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PackageId>Mailcatchr.Sdk</PackageId>
+    <Description>Official .NET client for the mailcatchr v1 API.</Description>
+    <Authors>mailcatchr</Authors>
+    <Version>1.0.0</Version>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://docs.mailcatchr.com/reference/sdks/</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/mailcatchr/mailcatchr-sdk</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>email;testing;smtp;imap;totp</PackageTags>
+  </PropertyGroup>
+</Project>

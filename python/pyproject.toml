@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mailcatchr"
+version = "1.0.0"
+description = "Client for the mailcatchr API: catchall test inboxes for automated email testing."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "mailcatchr", email = "support@mailcatchr.com" }]
+keywords = ["email", "testing", "smtp", "inbox", "totp", "playwright", "pytest"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Topic :: Software Development :: Testing",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://mailcatchr.com/"
+Documentation = "https://docs.mailcatchr.com/"
+Source = "https://github.com/mailcatchr/mailcatchr-sdk"
+Issues = "https://github.com/mailcatchr/mailcatchr-sdk/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

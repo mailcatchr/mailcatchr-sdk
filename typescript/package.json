@@ -1,0 +1,47 @@
+{
+  "name": "@mailcatchr/sdk",
+  "version": "1.0.0",
+  "description": "Official TypeScript client for the mailcatchr v1 API — catchall inboxes, virtual TOTP, SMTP/POP3/IMAP/REST.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": ["dist", "README.md"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "npm run build"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/mailcatchr/mailcatchr-sdk/tree/main/typescript#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mailcatchr/mailcatchr-sdk.git",
+    "directory": "typescript"
+  },
+  "bugs": {
+    "url": "https://github.com/mailcatchr/mailcatchr-sdk/issues"
+  },
+  "keywords": [
+    "mailcatchr",
+    "email",
+    "testing",
+    "smtp",
+    "imap",
+    "pop3",
+    "playwright",
+    "totp",
+    "catchall"
+  ],
+  "devDependencies": {
+    "typescript": "^5.6.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
