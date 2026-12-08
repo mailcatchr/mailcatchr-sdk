@@ -34,7 +34,7 @@ import java.util.StringJoiner;
  */
 public final class MailcatchrClient {
     public static final String DEFAULT_BASE_URL = "https://api.mailcatchr.com";
-    static final String USER_AGENT = "mailcatchr-sdk-java/1.0.1";
+    static final String USER_AGENT = "mailcatchr-sdk-java/1.1.0";
 
     private static final ObjectMapper JSON = new ObjectMapper()
             .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
@@ -100,6 +100,33 @@ public final class MailcatchrClient {
 
     public MessageDetail getMessage(String mailboxId, String messageId) {
         return request("GET", "/v1/mailboxes/" + mailboxId + "/messages/" + messageId, null, timeout, new TypeReference<MessageDetail>() {});
+    }
+
+    /**
+     * Downloads one attachment's bytes. The attachment id comes from the message's attachments. An attachment the
+     * virus scan flagged is refused with a 403.
+     */
+    public byte[] downloadAttachment(String mailboxId, String messageId, String attachmentId) {
+        var path = "/v1/mailboxes/" + mailboxId + "/messages/" + messageId + "/attachments/" + attachmentId;
+        try {
+            var request = HttpRequest.newBuilder(URI.create(baseUrl + path))
+                    .timeout(timeout)
+                    .header("Authorization", "Bearer " + apiKey)
+                    .header("User-Agent", USER_AGENT)
+                    .GET()
+                    .build();
+            var response = http.send(request, HttpResponse.BodyHandlers.ofByteArray());
+            int status = response.statusCode();
+            if (status < 200 || status >= 300) {
+                throw new MailcatchrApiException(status, parseErrorBody(new String(response.body(), StandardCharsets.UTF_8)));
+            }
+            return response.body();
+        } catch (IOException e) {
+            throw new MailcatchrIoException(e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new MailcatchrIoException(e);
+        }
     }
 
     /** Long-polls until a message matching every filter arrives. Empty when the server's timeout fires first. */

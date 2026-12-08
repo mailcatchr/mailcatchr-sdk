@@ -1,5 +1,6 @@
 package com.mailcatchr.sdk;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -29,6 +30,7 @@ class MailcatchrClientTest {
     private HttpServer server;
     private final Map<String, int[]> statuses = new HashMap<>();
     private final Map<String, String> payloads = new HashMap<>();
+    private final Map<String, byte[]> files = new HashMap<>();
     private final List<Seen> seen = new ArrayList<>();
     private MailcatchrClient client;
 
@@ -44,7 +46,7 @@ class MailcatchrClientTest {
             var key = exchange.getRequestMethod() + " " + path;
             int status = statuses.containsKey(key) ? statuses.get(key)[0] : 404;
             var payload = payloads.getOrDefault(key, "");
-            var bytes = payload.getBytes(StandardCharsets.UTF_8);
+            var bytes = files.containsKey(key) ? files.get(key) : payload.getBytes(StandardCharsets.UTF_8);
             if (bytes.length == 0) {
                 exchange.sendResponseHeaders(status, -1);
             } else {
@@ -165,6 +167,33 @@ class MailcatchrClientTest {
         route("GET", "/v1/totp/t1/code", 200, "{\"code\":\"482910\",\"expiresAt\":\"2026-09-20T00:00:30+00:00\",\"expiresInSeconds\":18}");
 
         assertEquals("482910", client.totpCode("t1").code());
+    }
+
+    @Test
+    void downloadAttachmentReturnsTheBytesUntouched() {
+        var data = new byte[] {0x25, 0x50, 0x44, 0x46, 0x00, (byte) 0xFF, (byte) 0xFE, 0x0A};
+        statuses.put("GET /v1/mailboxes/m1/messages/msg1/attachments/a1", new int[] {200});
+        files.put("GET /v1/mailboxes/m1/messages/msg1/attachments/a1", data);
+
+        assertArrayEquals(data, client.downloadAttachment("m1", "msg1", "a1"));
+        assertEquals("Bearer mc_live_test", last().headers().get("Authorization"));
+    }
+
+    @Test
+    void downloadOfAnInfectedAttachmentIsA403WithTheError() {
+        route("GET", "/v1/mailboxes/m1/messages/msg1/attachments/a1", 403, "{\"error\":\"attachment_infected\"}");
+
+        var err = assertThrows(MailcatchrApiException.class, () -> client.downloadAttachment("m1", "msg1", "a1"));
+
+        assertEquals(403, err.status());
+        assertEquals(Map.of("error", "attachment_infected"), err.body());
+    }
+
+    @Test
+    void downloadOfAMissingAttachmentIsA404() {
+        var err = assertThrows(MailcatchrApiException.class, () -> client.downloadAttachment("m1", "msg1", "nope"));
+
+        assertEquals(404, err.status());
     }
 
     @Test

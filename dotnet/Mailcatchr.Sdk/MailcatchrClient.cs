@@ -27,7 +27,7 @@ public sealed class MailcatchrClient : IDisposable
         _ownsHttp = http is null;
         _http.BaseAddress = options.BaseUrl;
         _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", options.ApiKey);
-        _http.DefaultRequestHeaders.UserAgent.ParseAdd("mailcatchr-sdk-dotnet/1.0.1");
+        _http.DefaultRequestHeaders.UserAgent.ParseAdd("mailcatchr-sdk-dotnet/1.1.0");
     }
 
     public async Task<IReadOnlyList<Mailbox>> ListMailboxesAsync(CancellationToken ct = default)
@@ -64,6 +64,20 @@ public sealed class MailcatchrClient : IDisposable
         var res = await _http.GetAsync($"/v1/mailboxes/{mailboxId}/messages/{messageId}", ct);
         await EnsureSuccess(res, ct);
         return (await res.Content.ReadFromJsonAsync<MessageDetail>(Json, ct))!;
+    }
+
+    /// <summary>
+    /// Downloads one attachment's bytes. The attachment id comes from
+    /// <see cref="MessageDetail.Attachments"/>. An attachment the virus scan
+    /// flagged is refused with a 403.
+    /// </summary>
+    public async Task<byte[]> DownloadAttachmentAsync(string mailboxId, string messageId, string attachmentId,
+        CancellationToken ct = default)
+    {
+        var res = await _http.GetAsync($"/v1/mailboxes/{mailboxId}/messages/{messageId}/attachments/{attachmentId}", ct);
+        await EnsureSuccess(res, ct);
+
+        return await res.Content.ReadAsByteArrayAsync(ct);
     }
 
     /// <summary>

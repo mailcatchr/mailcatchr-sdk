@@ -20,6 +20,15 @@ final class Messages
         return MessageDetail::fromArray($this->t->request('GET', "/v1/mailboxes/{$mailboxId}/messages/{$messageId}"));
     }
 
+    /**
+     * One attachment's bytes. The id comes from the message's attachments. An attachment the virus scan flagged is
+     * refused with a 403.
+     */
+    public function downloadAttachment(string $mailboxId, string $messageId, string $attachmentId): string
+    {
+        return $this->t->download("/v1/mailboxes/{$mailboxId}/messages/{$messageId}/attachments/{$attachmentId}");
+    }
+
     /** Long-polls until a message matching every filter arrives. Returns null when the server's timeout fires first. */
     public function waitFor(
         string $mailboxId,

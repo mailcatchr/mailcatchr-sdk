@@ -6,7 +6,7 @@ Client for the [mailcatchr](https://mailcatchr.com/) API. Java 17+, one dependen
 <dependency>
   <groupId>com.mailcatchr</groupId>
   <artifactId>mailcatchr-sdk</artifactId>
-  <version>1.0.1</version>
+  <version>1.1.0</version>
 </dependency>
 ```
 

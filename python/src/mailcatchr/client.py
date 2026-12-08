@@ -12,7 +12,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 __all__ = [
     "Client",
@@ -28,7 +28,7 @@ __all__ = [
 ]
 
 DEFAULT_BASE_URL = "https://api.mailcatchr.com"
-USER_AGENT = "mailcatchr-sdk-python/1.0.1"
+USER_AGENT = "mailcatchr-sdk-python/1.1.0"
 
 
 class MailcatchrApiError(Exception):
@@ -246,6 +246,18 @@ class _Transport:
         self._opener = opener
 
     def request(self, method: str, path: str, body: Optional[Dict[str, Any]] = None, timeout: Optional[float] = None) -> Any:
+        status, raw = self._send(method, path, body, timeout, "application/json")
+
+        if status == 204 or not raw:
+            return None
+        return json.loads(raw.decode("utf-8"))
+
+    def download(self, path: str) -> bytes:
+        """The response body as it was sent, for a file."""
+        _, raw = self._send("GET", path, None, None, "*/*")
+        return raw
+
+    def _send(self, method: str, path: str, body: Optional[Dict[str, Any]], timeout: Optional[float], accept: str) -> Tuple[int, bytes]:
         data = json.dumps(body).encode("utf-8") if body is not None else None
         request = urllib.request.Request(
             f"{self._base_url}{path}",
@@ -254,20 +266,15 @@ class _Transport:
             headers={
                 "Authorization": f"Bearer {self._api_key}",
                 "Content-Type": "application/json",
-                "Accept": "application/json",
+                "Accept": accept,
                 "User-Agent": USER_AGENT,
             },
         )
         try:
             with self._opener(request, timeout or self._timeout) as response:
-                status = response.status
-                raw = response.read()
+                return response.status, response.read()
         except urllib.error.HTTPError as err:
             raise MailcatchrApiError(err.code, parse_error_body(err.read())) from None
-
-        if status == 204 or not raw:
-            return None
-        return json.loads(raw.decode("utf-8"))
 
 
 class MailboxesApi:
@@ -292,6 +299,13 @@ class MessagesApi:
 
     def get(self, mailbox_id: str, message_id: str) -> MessageDetail:
         return MessageDetail.from_dict(self._t.request("GET", f"/v1/mailboxes/{mailbox_id}/messages/{message_id}"))
+
+    def download_attachment(self, mailbox_id: str, message_id: str, attachment_id: str) -> bytes:
+        """One attachment's bytes. The id comes from the message's ``attachments``.
+
+        An attachment the virus scan flagged is refused with a 403.
+        """
+        return self._t.download(f"/v1/mailboxes/{mailbox_id}/messages/{message_id}/attachments/{attachment_id}")
 
     def wait_for(
         self,

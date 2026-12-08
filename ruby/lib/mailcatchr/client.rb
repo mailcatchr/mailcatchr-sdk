@@ -93,10 +93,25 @@ module Mailcatchr
     end
 
     def request(method, path, body: nil, timeout: nil)
+      res = perform(method, path, body: body, timeout: timeout, accept: "application/json")
+      return nil if res.code.to_i == 204
+      return nil if res.body.nil? || res.body.empty?
+
+      JSON.parse(res.body)
+    end
+
+    # The response body as it was sent, for a file.
+    def download(path)
+      perform(:get, path, body: nil, timeout: nil, accept: "*/*").body.to_s.b
+    end
+
+    private
+
+    def perform(method, path, body:, timeout:, accept:)
       uri = URI.parse("#{@base_url}#{path}")
       req = build(method, uri)
       req["Authorization"] = "Bearer #{@api_key}"
-      req["Accept"] = "application/json"
+      req["Accept"] = accept
       req["Content-Type"] = "application/json"
       req["User-Agent"] = USER_AGENT
       req.body = JSON.generate(body) unless body.nil?
@@ -108,14 +123,10 @@ module Mailcatchr
       res = http.request(req)
 
       status = res.code.to_i
-      return nil if status == 204
       raise ApiError.new(status, Mailcatchr.parse_error_body(res.body)) unless (200..299).cover?(status)
-      return nil if res.body.nil? || res.body.empty?
 
-      JSON.parse(res.body)
+      res
     end
-
-    private
 
     def build(method, uri)
       case method
@@ -154,6 +165,12 @@ module Mailcatchr
 
     def get(mailbox_id, message_id)
       MessageDetail.from_h(@t.request(:get, "/v1/mailboxes/#{mailbox_id}/messages/#{message_id}"))
+    end
+
+    # One attachment's bytes, as a binary string. The id comes from the message's attachments. An attachment the
+    # virus scan flagged is refused with a 403.
+    def download_attachment(mailbox_id, message_id, attachment_id)
+      @t.download("/v1/mailboxes/#{mailbox_id}/messages/#{message_id}/attachments/#{attachment_id}")
     end
 
     # Long-polls until a message matching every filter arrives. Returns nil when the server's timeout fires first.

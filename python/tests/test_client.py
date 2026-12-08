@@ -134,6 +134,31 @@ def test_totp_code(client):
     assert client.totps.code("t1").code == "482910"
 
 
+def test_download_attachment_returns_the_bytes_untouched(client):
+    data = bytes([0x25, 0x50, 0x44, 0x46, 0x00, 0xFF, 0xFE, 0x0A])
+    Recorder.routes[("GET", "/v1/mailboxes/m1/messages/msg1/attachments/a1")] = (200, data)
+
+    assert client.messages.download_attachment("m1", "msg1", "a1") == data
+    assert Recorder.seen[-1]["headers"]["Authorization"] == "Bearer mc_live_test"
+
+
+def test_download_of_an_infected_attachment_is_a_403_with_the_error(client):
+    route("GET", "/v1/mailboxes/m1/messages/msg1/attachments/a1", 403, {"error": "attachment_infected"})
+
+    with pytest.raises(MailcatchrApiError) as err:
+        client.messages.download_attachment("m1", "msg1", "a1")
+
+    assert err.value.status == 403
+    assert err.value.body == {"error": "attachment_infected"}
+
+
+def test_download_of_a_missing_attachment_is_a_404(client):
+    with pytest.raises(MailcatchrApiError) as err:
+        client.messages.download_attachment("m1", "msg1", "nope")
+
+    assert err.value.status == 404
+
+
 def test_errors_carry_status_and_parsed_body(client):
     route("POST", "/v1/workspaces/w1/mailboxes/", 409, {"error": "plan_max_mailboxes_reached", "limit": 1})
 

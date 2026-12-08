@@ -21,6 +21,10 @@ class FakeApi
     @routes["#{method} #{path}"] = [status, payload.nil? ? "" : JSON.generate(payload)]
   end
 
+  def route_raw(method, path, status, bytes)
+    @routes["#{method} #{path}"] = [status, bytes]
+  end
+
   def stop
     @thread.kill
     @server.close
@@ -128,6 +132,29 @@ class ClientTest < Minitest::Test
   def test_totp_code
     @api.route("GET", "/v1/totp/t1/code", 200, { "code" => "482910", "expiresAt" => "t", "expiresInSeconds" => 18 })
     assert_equal "482910", @mc.totps.code("t1").code
+  end
+
+  def test_download_attachment_returns_the_bytes_untouched
+    data = [0x25, 0x50, 0x44, 0x46, 0x00, 0xFF, 0xFE, 0x0A].pack("C*")
+    @api.route_raw("GET", "/v1/mailboxes/m1/messages/msg1/attachments/a1", 200, data)
+
+    got = @mc.messages.download_attachment("m1", "msg1", "a1")
+
+    assert_equal data, got
+    assert_equal Encoding::BINARY, got.encoding
+    assert_equal "Bearer mc_live_test", last[:headers]["authorization"]
+  end
+
+  def test_download_of_an_infected_attachment_is_a_403_with_the_error
+    @api.route("GET", "/v1/mailboxes/m1/messages/msg1/attachments/a1", 403, { "error" => "attachment_infected" })
+    err = assert_raises(Mailcatchr::ApiError) { @mc.messages.download_attachment("m1", "msg1", "a1") }
+    assert_equal 403, err.status
+    assert_equal({ "error" => "attachment_infected" }, err.body)
+  end
+
+  def test_download_of_a_missing_attachment_is_a_404
+    err = assert_raises(Mailcatchr::ApiError) { @mc.messages.download_attachment("m1", "msg1", "nope") }
+    assert_equal 404, err.status
   end
 
   def test_errors_carry_status_and_parsed_body

@@ -123,6 +123,39 @@ final class ClientTest extends TestCase
         self::assertSame('482910', $this->mc->totps->code('t1')->code);
     }
 
+    public function testDownloadAttachmentReturnsTheBytesUntouched(): void
+    {
+        $data = "%PDF\x00\xFF\xFE\n";
+        $this->routes['GET /v1/mailboxes/m1/messages/msg1/attachments/a1'] = [200, $data];
+
+        self::assertSame($data, $this->mc->messages->downloadAttachment('m1', 'msg1', 'a1'));
+        self::assertContains('Authorization: Bearer mc_live_test', $this->last()['headers']);
+        self::assertNull($this->last()['body']);
+    }
+
+    public function testDownloadOfAnInfectedAttachmentIsA403WithTheError(): void
+    {
+        $this->route('GET', '/v1/mailboxes/m1/messages/msg1/attachments/a1', 403, ['error' => 'attachment_infected']);
+
+        try {
+            $this->mc->messages->downloadAttachment('m1', 'msg1', 'a1');
+            self::fail('expected ApiException');
+        } catch (ApiException $e) {
+            self::assertSame(403, $e->status);
+            self::assertSame(['error' => 'attachment_infected'], $e->body);
+        }
+    }
+
+    public function testDownloadOfAMissingAttachmentIsA404(): void
+    {
+        try {
+            $this->mc->messages->downloadAttachment('m1', 'msg1', 'nope');
+            self::fail('expected ApiException');
+        } catch (ApiException $e) {
+            self::assertSame(404, $e->status);
+        }
+    }
+
     public function testErrorsCarryStatusAndParsedBody(): void
     {
         $this->route('POST', '/v1/workspaces/w1/mailboxes/', 409, ['error' => 'plan_max_mailboxes_reached', 'limit' => 1]);

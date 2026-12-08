@@ -123,6 +123,36 @@ func TestTOTPCode(t *testing.T) {
 	}
 }
 
+func TestDownloadAttachmentReturnsTheBytesUntouched(t *testing.T) {
+	data := string([]byte{0x25, 0x50, 0x44, 0x46, 0x00, 0xff, 0xfe, 0x0a})
+	c, log := newServer(t, map[string][2]string{"GET /v1/mailboxes/m1/messages/msg1/attachments/a1": {"200", data}})
+	got, err := c.DownloadAttachment(context.Background(), "m1", "msg1", "a1")
+	if err != nil || string(got) != data {
+		t.Fatalf("got %v %v", got, err)
+	}
+	if h := last(log).headers; h.Get("Authorization") != "Bearer mc_live_test" {
+		t.Fatalf("headers %v", h)
+	}
+}
+
+func TestDownloadOfAnInfectedAttachmentIsA403WithTheError(t *testing.T) {
+	c, _ := newServer(t, map[string][2]string{"GET /v1/mailboxes/m1/messages/msg1/attachments/a1": {"403", `{"error":"attachment_infected"}`}})
+	got, err := c.DownloadAttachment(context.Background(), "m1", "msg1", "a1")
+	if got != nil || !IsStatus(err, 403) {
+		t.Fatalf("got %v %v", got, err)
+	}
+	if body := err.(*APIError).Body.(map[string]any); body["error"] != "attachment_infected" {
+		t.Fatalf("body %v", body)
+	}
+}
+
+func TestDownloadOfAMissingAttachmentIsA404(t *testing.T) {
+	c, _ := newServer(t, map[string][2]string{})
+	if _, err := c.DownloadAttachment(context.Background(), "m1", "msg1", "nope"); !IsStatus(err, 404) {
+		t.Fatalf("err %v", err)
+	}
+}
+
 func TestErrorsCarryStatusAndParsedBody(t *testing.T) {
 	c, _ := newServer(t, map[string][2]string{"POST /v1/workspaces/w1/mailboxes/": {"409", `{"error":"plan_max_mailboxes_reached","limit":1}`}})
 	_, err := c.CreateMailbox(context.Background(), "w1", CreateMailboxRequest{Name: "second"})

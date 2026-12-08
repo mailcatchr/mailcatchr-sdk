@@ -105,6 +105,8 @@ export class MailcatchrApiError extends Error {
   }
 }
 
+const USER_AGENT = "mailcatchr-sdk-ts/1.1.0";
+
 export function createClient(opts: MailcatchrClientOptions) {
   const baseUrl = (opts.baseUrl ?? "https://api.mailcatchr.com").replace(
     /\/+$/,
@@ -122,7 +124,7 @@ export function createClient(opts: MailcatchrClientOptions) {
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${opts.apiKey}`,
-        "User-Agent": "mailcatchr-sdk-ts/1.0.1",
+        "User-Agent": USER_AGENT,
         ...(rest.headers ?? {}),
       },
     });
@@ -130,21 +132,35 @@ export function createClient(opts: MailcatchrClientOptions) {
       return (acceptNoContent ? null : undefined) as T;
     }
     if (!res.ok) {
-      // Read the body exactly once. Calling res.json() and then res.text()
-      // on the same Response throws "Body is unusable" under Node/undici
-      // (the stream is already disturbed), which masked the intended
-      // MailcatchrApiError on empty-body responses (e.g. a bare 404 from
-      // the mailbox-scope gate). Read text, then try to parse it as JSON.
-      const raw = await res.text();
-      let body: unknown;
-      try {
-        body = raw ? JSON.parse(raw) : undefined;
-      } catch {
-        body = raw;
-      }
-      throw new MailcatchrApiError(res.status, body);
+      throw await apiError(res);
     }
     return (await res.json()) as T;
+  }
+
+  // The body is read once, as text, and parsed if it is JSON: reading a
+  // Response twice throws under Node, and an empty 404 has nothing to parse.
+  async function apiError(res: Response): Promise<MailcatchrApiError> {
+    const raw = await res.text();
+    let body: unknown;
+    try {
+      body = raw ? JSON.parse(raw) : undefined;
+    } catch {
+      body = raw;
+    }
+    return new MailcatchrApiError(res.status, body);
+  }
+
+  async function download(path: string): Promise<Uint8Array> {
+    const res = await doFetch(`${baseUrl}${path}`, {
+      headers: {
+        Authorization: `Bearer ${opts.apiKey}`,
+        "User-Agent": USER_AGENT,
+      },
+    });
+    if (!res.ok) {
+      throw await apiError(res);
+    }
+    return new Uint8Array(await res.arrayBuffer());
   }
 
   function buildQuery(params: Record<string, string | number | undefined>): string {
@@ -174,6 +190,13 @@ export function createClient(opts: MailcatchrClientOptions) {
       },
       get: (mailboxId: string, messageId: string) =>
         request<MessageDetail>(`/v1/mailboxes/${mailboxId}/messages/${messageId}`),
+      /**
+       * Downloads one attachment's bytes. The attachment id comes from the
+       * message's `attachments`. An attachment the virus scan flagged is
+       * refused with a 403.
+       */
+      downloadAttachment: (mailboxId: string, messageId: string, attachmentId: string) =>
+        download(`/v1/mailboxes/${mailboxId}/messages/${messageId}/attachments/${attachmentId}`),
       /**
        * Long-polls the mailbox until a message matching the filters arrives
        * or the server's timeout fires. Resolves to `null` on timeout.

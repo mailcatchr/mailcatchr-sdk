@@ -41,6 +41,22 @@ final class Transport
         return json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
     }
 
+    /** The response body as it was sent, for a file. */
+    public function download(string $path): string
+    {
+        $headers = [
+            'Authorization: Bearer ' . $this->apiKey,
+            'Accept: */*',
+            'User-Agent: ' . Client::USER_AGENT,
+        ];
+        [$status, $raw] = ($this->send)('GET', $this->baseUrl . $path, $headers, null, $this->timeoutSeconds);
+
+        if ($status < 200 || $status >= 300) {
+            throw new ApiException($status, Client::parseErrorBody($raw));
+        }
+        return $raw;
+    }
+
     /** The default transport over ext-curl. @return array{int, string} */
     public static function curl(string $method, string $url, array $headers, ?string $body, int $timeoutSeconds): array
     {

@@ -20,7 +20,7 @@ import (
 const (
 	// DefaultBaseURL is the production API host.
 	DefaultBaseURL = "https://api.mailcatchr.com"
-	userAgent      = "mailcatchr-sdk-go/1.0.1"
+	userAgent      = "mailcatchr-sdk-go/1.1.0"
 )
 
 // APIError is a non-2xx answer from the API. Body is the parsed JSON, the raw
@@ -96,6 +96,21 @@ func (c *Client) GetMessage(ctx context.Context, mailboxID, messageID string) (*
 	return &out, nil
 }
 
+// DownloadAttachment returns one attachment's bytes. The attachment ID comes
+// from the message's Attachments. An attachment the virus scan flagged is
+// refused with a 403.
+func (c *Client) DownloadAttachment(ctx context.Context, mailboxID, messageID, attachmentID string) ([]byte, error) {
+	path := "/v1/mailboxes/" + mailboxID + "/messages/" + messageID + "/attachments/" + attachmentID
+	status, raw, err := c.send(ctx, http.MethodGet, path, nil, 0, "*/*")
+	if err != nil {
+		return nil, err
+	}
+	if status < 200 || status >= 300 {
+		return nil, &APIError{Status: status, Body: parseErrorBody(raw)}
+	}
+	return raw, nil
+}
+
 // AwaitMessage long-polls until a message matching every filter arrives. It
 // returns nil, nil when the server's timeout fires first.
 func (c *Client) AwaitMessage(ctx context.Context, mailboxID string, opts AwaitOptions) (*MessageSummary, error) {
@@ -148,11 +163,32 @@ func (c *Client) do(ctx context.Context, method, path string, body any, perCall 
 
 // doMaybe performs the request; found is false on 204.
 func (c *Client) doMaybe(ctx context.Context, method, path string, body any, perCall time.Duration, out any) (found bool, err error) {
+	status, raw, err := c.send(ctx, method, path, body, perCall, "application/json")
+	if err != nil {
+		return false, err
+	}
+	if status == http.StatusNoContent {
+		return false, nil
+	}
+	if status < 200 || status >= 300 {
+		return false, &APIError{Status: status, Body: parseErrorBody(raw)}
+	}
+	if len(raw) == 0 {
+		return false, nil
+	}
+	if err := json.Unmarshal(raw, out); err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+// send performs the request and returns the status with the whole body.
+func (c *Client) send(ctx context.Context, method, path string, body any, perCall time.Duration, accept string) (int, []byte, error) {
 	var reader io.Reader
 	if body != nil {
 		buf, err := json.Marshal(body)
 		if err != nil {
-			return false, err
+			return 0, nil, err
 		}
 		reader = bytes.NewReader(buf)
 	}
@@ -163,35 +199,23 @@ func (c *Client) doMaybe(ctx context.Context, method, path string, body any, per
 	}
 	req, err := http.NewRequestWithContext(ctx, method, c.baseURL+path, reader)
 	if err != nil {
-		return false, err
+		return 0, nil, err
 	}
 	req.Header.Set("Authorization", "Bearer "+c.apiKey)
-	req.Header.Set("Accept", "application/json")
+	req.Header.Set("Accept", accept)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("User-Agent", userAgent)
 
 	res, err := c.http.Do(req)
 	if err != nil {
-		return false, err
+		return 0, nil, err
 	}
 	defer res.Body.Close()
 	raw, err := io.ReadAll(res.Body)
 	if err != nil {
-		return false, err
+		return 0, nil, err
 	}
-	if res.StatusCode == http.StatusNoContent {
-		return false, nil
-	}
-	if res.StatusCode < 200 || res.StatusCode >= 300 {
-		return false, &APIError{Status: res.StatusCode, Body: parseErrorBody(raw)}
-	}
-	if len(raw) == 0 {
-		return false, nil
-	}
-	if err := json.Unmarshal(raw, out); err != nil {
-		return false, err
-	}
-	return true, nil
+	return res.StatusCode, raw, nil
 }
 
 // parseErrorBody returns JSON when it parses, the text otherwise, nil when empty.

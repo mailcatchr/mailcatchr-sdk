@@ -12,7 +12,7 @@ namespace Mailcatchr;
 final class Client
 {
     public const DEFAULT_BASE_URL = 'https://api.mailcatchr.com';
-    public const USER_AGENT = 'mailcatchr-sdk-php/1.0.1';
+    public const USER_AGENT = 'mailcatchr-sdk-php/1.1.0';
 
     public readonly Mailboxes $mailboxes;
     public readonly Messages $messages;
