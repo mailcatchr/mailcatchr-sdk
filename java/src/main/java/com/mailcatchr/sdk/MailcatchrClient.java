@@ -34,7 +34,7 @@ import java.util.StringJoiner;
  */
 public final class MailcatchrClient {
     public static final String DEFAULT_BASE_URL = "https://api.mailcatchr.com";
-    static final String USER_AGENT = "mailcatchr-sdk-java/1.1.0";
+    static final String USER_AGENT = "mailcatchr-sdk-java/1.1.1";
 
     private static final ObjectMapper JSON = new ObjectMapper()
             .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);

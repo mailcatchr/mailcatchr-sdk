@@ -105,7 +105,7 @@ export class MailcatchrApiError extends Error {
   }
 }
 
-const USER_AGENT = "mailcatchr-sdk-ts/1.1.0";
+const USER_AGENT = "mailcatchr-sdk-ts/1.1.1";
 
 export function createClient(opts: MailcatchrClientOptions) {
   const baseUrl = (opts.baseUrl ?? "https://api.mailcatchr.com").replace(

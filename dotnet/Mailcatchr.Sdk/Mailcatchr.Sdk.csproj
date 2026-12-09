@@ -7,7 +7,7 @@
     <PackageId>Mailcatchr.Sdk</PackageId>
     <Description>Official .NET client for the mailcatchr v1 API.</Description>
     <Authors>mailcatchr</Authors>
-    <Version>1.1.0</Version>
+    <Version>1.1.1</Version>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://docs.mailcatchr.com/reference/sdks/</PackageProjectUrl>
     <RepositoryUrl>https://github.com/mailcatchr/mailcatchr-sdk</RepositoryUrl>

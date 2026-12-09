@@ -6,7 +6,7 @@
 
   <groupId>com.mailcatchr</groupId>
   <artifactId>mailcatchr-sdk</artifactId>
-  <version>1.1.0</version>
+  <version>1.1.1</version>
   <packaging>jar</packaging>
 
   <name>mailcatchr SDK</name>
@@ -24,7 +24,7 @@
     <developer>
       <name>mailcatchr</name>
       <email>support@mailcatchr.com</email>
-      <organization>Flahive Precision Engineering Pty. Ltd.</organization>
+      <organization>Flahive Enterprises Pty. Ltd.</organization>
       <organizationUrl>https://mailcatchr.com/</organizationUrl>
     </developer>
   </developers>
